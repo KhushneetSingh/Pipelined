@@ -35,3 +35,6 @@ Thumbs.db
 *.ntvs*
 *.njsproj
 *.sln
+
+# Supabase
+supabase/

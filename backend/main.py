@@ -5,7 +5,13 @@ from dotenv import load_dotenv
 # Load environment variables
 load_dotenv()
 
-app = FastAPI()
+app = FastAPI(title="Pipelined API")
+
+# ── Routers ──────────────────────────────────────────────────────
+from routers.auth import router as auth_router
+
+app.include_router(auth_router)
+
 
 @app.get("/health")
 def health_check():
