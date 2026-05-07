@@ -35,8 +35,13 @@ async def signup(payload: SignupRequest):
     row in the `profiles` table.
     """
     try:
+        # Create a fresh client for stateful auth operations
+        from utils.supabase_client import SUPABASE_URL, SUPABASE_KEY
+        from supabase import create_client
+        auth_client = create_client(SUPABASE_URL, SUPABASE_KEY)
+
         # 1. Create the user in Supabase Auth
-        auth_response = supabase.auth.sign_up(
+        auth_response = auth_client.auth.sign_up(
             {
                 "email": payload.email,
                 "password": payload.password,
@@ -50,7 +55,7 @@ async def signup(payload: SignupRequest):
                 detail="Signup failed – Supabase returned no user.",
             )
 
-        # 2. Insert a profile row linked to the new auth user
+        # 2. Insert a profile row linked to the new auth user using the GLOBAL client (Admin)
         supabase.table("profiles").insert(
             {
                 "id": str(user.id),
@@ -82,7 +87,12 @@ async def login(payload: LoginRequest):
     together with the user's profile data.
     """
     try:
-        auth_response = supabase.auth.sign_in_with_password(
+        # Create a fresh client for stateful auth operations
+        from utils.supabase_client import SUPABASE_URL, SUPABASE_KEY
+        from supabase import create_client
+        auth_client = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+        auth_response = auth_client.auth.sign_in_with_password(
             {
                 "email": payload.email,
                 "password": payload.password,
@@ -98,7 +108,7 @@ async def login(payload: LoginRequest):
                 detail="Invalid email or password.",
             )
 
-        # Fetch the full profile to include role & full_name
+        # Fetch the full profile to include role & full_name using GLOBAL client
         profile_response = (
             supabase.table("profiles")
             .select("*")
@@ -135,7 +145,13 @@ async def logout(current_user: dict = Depends(get_current_user)):
     Sign the current user out. Requires a valid Bearer token.
     """
     try:
-        supabase.auth.sign_out()
+        # We don't really need to sign out on the backend if we aren't maintaining state,
+        # but to be safe, we use a fresh client.
+        from utils.supabase_client import SUPABASE_URL, SUPABASE_KEY
+        from supabase import create_client
+        auth_client = create_client(SUPABASE_URL, SUPABASE_KEY)
+        auth_client.auth.sign_out()
+        
         return {"message": "Logged out"}
     except Exception as e:
         raise HTTPException(
